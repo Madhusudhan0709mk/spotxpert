@@ -18,14 +18,11 @@ import {
   Lock,
   Award,
   Globe,
-  AlertCircle
+  AlertCircle,
+  CheckCircle2
 } from 'lucide-react';
 
-// =============================================================================
-// CONFIGURATION: Set NEXT_PUBLIC_APPS_SCRIPT_WEB_APP_URL in your .env.local file
-// Example: https://script.google.com/macros/s/AKfycbx.../exec
-// =============================================================================
-const APPS_SCRIPT_WEB_APP_URL = (process.env.NEXT_PUBLIC_APPS_SCRIPT_WEB_APP_URL ?? '').trim();
+const CALCOM_BOOKING_URL = 'https://cal.com/madhusudhan-discovery-call/45min';
 
 const BUDGET_OPTIONS = [
   '$5,000–$10,000',
@@ -37,31 +34,26 @@ const BUDGET_OPTIONS = [
   'Not decided yet',
 ] as const;
 
-function isConfiguredAppsScriptUrl(url: string): boolean {
-  const trimmed = url.trim();
-  if (!trimmed || trimmed === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_EXEC_URL') {
-    return false;
+function buildCalcomEmbedUrl(params: { fullName: string; workEmail: string }): string {
+  const url = new URL(CALCOM_BOOKING_URL);
+  url.searchParams.set('embed', 'true');
+  url.searchParams.set('layout', 'month_view');
+  url.searchParams.set('theme', 'light');
+  if (params.fullName.trim()) {
+    url.searchParams.set('name', params.fullName.trim());
   }
-  try {
-    const parsed = new URL(trimmed);
-    const validExecPath = /^\/(?:a\/macros\/[^/]+|macros)\/s\/[^/]+\/exec$/.test(
-      parsed.pathname
-    );
-    return (
-      parsed.protocol === 'https:' &&
-      parsed.hostname === 'script.google.com' &&
-      validExecPath
-    );
-  } catch {
-    return false;
+  if (params.workEmail.trim()) {
+    url.searchParams.set('email', params.workEmail.trim());
   }
+  return url.toString();
 }
 
 function ContactContent() {
   const submittingRef = useRef(false);
-  const submitTimerRef = useRef<number | null>(null);
+  const successSectionRef = useRef<HTMLDivElement | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [configError, setConfigError] = useState<string | null>(null);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Contact Form State (exact 8 fields + conditional customBudget + honeypot)
   const [formData, setFormData] = useState({
@@ -78,27 +70,13 @@ function ContactContent() {
   });
 
   const isCustomBudget = formData.budgetRange === 'Custom budget';
-  const appsScriptConfigured = isConfiguredAppsScriptUrl(APPS_SCRIPT_WEB_APP_URL);
 
-  // Reset submitting indicator if the visitor navigates back via browser bfcache
+  // Scroll the inline booking calendar into view after a confirmed submission
   useEffect(() => {
-    const handlePageShow = () => {
-      if (submitTimerRef.current !== null) {
-        window.clearTimeout(submitTimerRef.current);
-        submitTimerRef.current = null;
-      }
-      submittingRef.current = false;
-      setIsSubmitting(false);
-    };
-    window.addEventListener('pageshow', handlePageShow);
-    return () => {
-      window.removeEventListener('pageshow', handlePageShow);
-      if (submitTimerRef.current !== null) {
-        window.clearTimeout(submitTimerRef.current);
-        submitTimerRef.current = null;
-      }
-    };
-  }, []);
+    if (isSubmitted && successSectionRef.current) {
+      successSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [isSubmitted]);
 
   // FAQ Accordion State
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -134,31 +112,75 @@ function ContactContent() {
     }));
   };
 
-  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    setConfigError(null);
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
 
-    if (!appsScriptConfigured) {
-      e.preventDefault();
-      setConfigError(
-        'Form endpoint is not configured yet. Please set NEXT_PUBLIC_APPS_SCRIPT_WEB_APP_URL in your .env.local file to your deployed Google Apps Script Web App (/exec) URL and restart the server.'
-      );
+    if (submittingRef.current || isSubmitted) {
       return;
     }
 
-    if (submittingRef.current) {
-      e.preventDefault();
+    // Rely on native browser constraint validation before sending the request
+    if (!e.currentTarget.reportValidity()) {
       return;
     }
 
-    // Rely on native browser constraint validation (required, email, url, budget, customBudget)
-    // and let the browser perform a standard native HTML POST to Google Apps Script.
+    setSubmitError(null);
     submittingRef.current = true;
-    // Defer disabling by one tick so browsers never cancel the native POST navigation.
-    submitTimerRef.current = window.setTimeout(() => {
-      submitTimerRef.current = null;
-      setIsSubmitting(true);
-    }, 0);
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          fullName: formData.fullName,
+          workEmail: formData.workEmail,
+          companyName: formData.companyName,
+          companyWebsite: formData.companyWebsite,
+          linkedinUrl: formData.linkedinUrl,
+          role: formData.role,
+          aiOpportunity: formData.aiOpportunity,
+          budgetRange: formData.budgetRange,
+          customBudget: isCustomBudget ? formData.customBudget : '',
+          website_confirm: formData.website_confirm,
+        }),
+      });
+
+      let result: { success?: boolean; error?: string } | null = null;
+      try {
+        result = (await response.json()) as { success?: boolean; error?: string };
+      } catch {
+        result = null;
+      }
+
+      if (!response.ok || result?.success !== true) {
+        setSubmitError(
+          result?.error ||
+            'We could not save your details right now. Please review your information and try again.'
+        );
+        return;
+      }
+
+      setIsSubmitted(true);
+    } catch {
+      setSubmitError(
+        'A network error occurred while submitting your details. Please check your connection and try again.'
+      );
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+    }
   };
+
+  const calcomEmbedUrl = isSubmitted
+    ? buildCalcomEmbedUrl({
+        fullName: formData.fullName,
+        workEmail: formData.workEmail,
+      })
+    : '';
 
   return (
     <main className="min-h-screen bg-[#F2F2F2] text-[#0E4032] selection:bg-[#33A685] selection:text-white">
@@ -203,37 +225,65 @@ function ContactContent() {
       <section className="py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           
-          {/* Left Column: Direct Google Apps Script Contact Form (7 cols) */}
-          <div className="lg:col-span-7">
-            <div className="bg-white border border-[#B4D9C4] rounded-3xl p-6 sm:p-10 shadow-sm relative overflow-hidden">
+          {/* Left Column: Contact Form or Inline Cal.com Booking Calendar */}
+          <div className={isSubmitted ? 'lg:col-span-12' : 'lg:col-span-7'}>
+            <div
+              ref={successSectionRef}
+              className="bg-white border border-[#B4D9C4] rounded-3xl p-6 sm:p-10 shadow-sm relative overflow-hidden scroll-mt-28"
+            >
               {/* Decorative Brand Accent Line */}
               <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#0E4032] via-[#33A685] to-[#42CF9F]" />
 
-              <div className="mb-7">
-                <h2 className="text-2xl sm:text-3xl font-bold text-[#0E4032] mb-2">
-                  Let&apos;s explore what&apos;s possible with AI.
-                </h2>
-                <p className="text-xs sm:text-sm text-[#0E4032]/75 leading-relaxed font-normal">
-                  Tell us a little about your business and what you&apos;d like to improve. Submit the form to schedule a discovery call.
-                </p>
-              </div>
+              {isSubmitted ? (
+                <div>
+                  <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
+                    <div className="w-12 h-12 rounded-2xl bg-[#33A685]/15 border border-[#33A685]/30 flex items-center justify-center mx-auto mb-4">
+                      <CheckCircle2 className="w-6 h-6 text-[#33A685]" />
+                    </div>
+                    <h2 className="text-2xl sm:text-3xl font-bold text-[#0E4032] mb-2">
+                      Thank you! Your details have been received.
+                    </h2>
+                    <p className="text-sm sm:text-base text-[#0E4032]/75 leading-relaxed font-normal">
+                      Now choose a convenient time for your discovery call.
+                    </p>
+                  </div>
 
-              {configError && (
-                <div
-                  role="alert"
-                  className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm font-medium flex items-start gap-2.5"
-                >
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
-                  <span>{configError}</span>
+                  <div className="w-full rounded-2xl border border-[#B4D9C4] bg-white overflow-hidden">
+                    <iframe
+                      src={calcomEmbedUrl}
+                      title="Schedule a Discovery Call with SpotXpert AI"
+                      className="w-full min-h-[920px] sm:min-h-[820px] lg:min-h-[720px] border-0 block bg-white"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
+                  </div>
                 </div>
-              )}
+              ) : (
+                <>
+                  <div className="mb-7">
+                    <h2 className="text-2xl sm:text-3xl font-bold text-[#0E4032] mb-2">
+                      Let&apos;s explore what&apos;s possible with AI.
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#0E4032]/75 leading-relaxed font-normal">
+                      Tell us a little about your business and what you&apos;d like to improve. Submit the form to schedule a discovery call.
+                    </p>
+                  </div>
 
-              <form
-                method="POST"
-                action={appsScriptConfigured ? APPS_SCRIPT_WEB_APP_URL : undefined}
-                onSubmit={handleFormSubmit}
-                className="space-y-5"
-              >
+                  {submitError && (
+                    <div
+                      role="alert"
+                      className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm font-medium flex items-start gap-2.5"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
+
+                  <form
+                    method="POST"
+                    action="/api/contact"
+                    onSubmit={handleFormSubmit}
+                    className="space-y-5"
+                  >
                 {/* Hidden honeypot field for basic spam detection */}
                 <div className="hidden" aria-hidden="true">
                   <label htmlFor="website_confirm">Leave this field blank</label>
@@ -504,12 +554,14 @@ function ContactContent() {
                     </>
                   )}
                 </button>
-              </form>
+                  </form>
+                </>
+              )}
             </div>
           </div>
 
           {/* Right Column: Direct Channels & Enterprise Assurances (5 cols) */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className={isSubmitted ? 'lg:col-span-12 grid grid-cols-1 lg:grid-cols-2 gap-6' : 'lg:col-span-5 space-y-6'}>
             
             {/* Direct Engineering Hotlines */}
             <div className="bg-[#0E4032] text-white border border-[#33A685]/40 rounded-3xl p-6 sm:p-8 shadow-md">
