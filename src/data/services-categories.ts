@@ -33,6 +33,7 @@ import {
   Binary,
   LifeBuoy,
   Video,
+  GraduationCap,
 } from 'lucide-react';
 
 export interface ServiceMeta {
@@ -135,6 +136,14 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     featuredDesc: 'Build resilient SaaS and enterprise applications with AI embedded natively from day zero.',
     featuredTag: 'High Velocity',
     services: [
+      {
+        title: 'Custom Learning Platform Development',
+        slug: 'custom-learning-platform-development',
+        categoryKey: 'digital-product-engineering',
+        categoryTitle: 'Digital Product Engineering',
+        shortDesc: 'Owned enterprise LMS, protected video delivery, memberships & community portals.',
+        iconName: 'GraduationCap',
+      },
       {
         title: 'AI-Native Product Engineering',
         slug: 'ai-native-product-engineering',

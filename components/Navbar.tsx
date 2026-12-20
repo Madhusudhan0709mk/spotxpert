@@ -361,10 +361,25 @@ export default function Navbar({ onOpenConsultation }: NavbarProps) {
               </div>
             ))}
 
+            {/* Dedicated Custom Solutions & Web App Solutions Links */}
+            <Link
+              href="/custom-solutions"
+              className="inline-flex items-center px-3 py-2 text-[14px] font-medium text-white/90 hover:text-[#F2E6A7] hover:bg-white/5 transition-colors duration-200 rounded-md cursor-pointer whitespace-nowrap"
+            >
+              Custom Solutions
+            </Link>
+
+            <Link
+              href="/webapp-solutions"
+              className="inline-flex items-center px-3 py-2 text-[14px] font-medium text-white/90 hover:text-[#F2E6A7] hover:bg-white/5 transition-colors duration-200 rounded-md cursor-pointer whitespace-nowrap"
+            >
+              Web App Solutions
+            </Link>
+
             {/* Direct Case Studies Link */}
             <Link
               href="/case-study"
-              className="inline-flex items-center px-3 py-2 text-[14px] font-medium text-white/90 hover:text-[#F2E6A7] hover:bg-white/5 transition-colors duration-200 rounded-md cursor-pointer"
+              className="inline-flex items-center px-3 py-2 text-[14px] font-medium text-white/90 hover:text-[#F2E6A7] hover:bg-white/5 transition-colors duration-200 rounded-md cursor-pointer whitespace-nowrap"
             >
               Case Studies
             </Link>
@@ -415,6 +430,17 @@ export default function Navbar({ onOpenConsultation }: NavbarProps) {
                       <div className="text-[11px] font-bold text-[#F2E6A7] uppercase tracking-wider px-1">
                         6 Practices • 32 Services
                       </div>
+                      <Link
+                        href="/services/custom-learning-platform-development"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center justify-between text-[13px] font-semibold text-[#B4D9C4] hover:text-[#F2E6A7] p-2.5 rounded-xl bg-[#082a20]/60 border border-[#33A685]/30 transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <GraduationCap className="w-4 h-4 text-[#42CF9F]" />
+                          <span>Custom Learning Platforms</span>
+                        </span>
+                        <ChevronRight className="w-4 h-4 text-[#B4D9C4]" />
+                      </Link>
                       <Link
                         href="/services/video-services"
                         onClick={() => setMobileMenuOpen(false)}
@@ -507,6 +533,26 @@ export default function Navbar({ onOpenConsultation }: NavbarProps) {
                 )}
               </div>
             ))}
+            <div className="border-b border-[#33A685]/20 pb-3">
+              <Link
+                href="/custom-solutions"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between w-full text-left text-[15px] font-medium text-white py-2"
+              >
+                <span>Custom Solutions</span>
+                <ArrowRight className="w-4 h-4 text-[#33A685]" />
+              </Link>
+            </div>
+            <div className="border-b border-[#33A685]/20 pb-3">
+              <Link
+                href="/webapp-solutions"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between w-full text-left text-[15px] font-medium text-white py-2"
+              >
+                <span>Web App Solutions</span>
+                <ArrowRight className="w-4 h-4 text-[#33A685]" />
+              </Link>
+            </div>
             <div className="border-b border-[#33A685]/20 pb-3">
               <Link
                 href="/case-study"

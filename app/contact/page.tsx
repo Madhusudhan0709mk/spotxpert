@@ -1,93 +1,104 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import {
-  Calendar,
   Clock,
   Sparkles,
-  CheckCircle2,
   ShieldCheck,
   Mail,
   Phone,
   MapPin,
-  Building2,
   ArrowRight,
   ChevronRight,
   ChevronDown,
-  Send,
   FileText,
   Lock,
-  Users,
   Award,
-  Globe
+  Globe,
+  AlertCircle
 } from 'lucide-react';
 
+// =============================================================================
+// CONFIGURATION: Set NEXT_PUBLIC_APPS_SCRIPT_WEB_APP_URL in your .env.local file
+// Example: https://script.google.com/macros/s/AKfycbx.../exec
+// =============================================================================
+const APPS_SCRIPT_WEB_APP_URL = (process.env.NEXT_PUBLIC_APPS_SCRIPT_WEB_APP_URL ?? '').trim();
+
+const BUDGET_OPTIONS = [
+  '$5,000–$10,000',
+  '$10,000–$25,000',
+  '$25,000–$50,000',
+  '$50,000–$100,000',
+  '$100,000+',
+  'Custom budget',
+  'Not decided yet',
+] as const;
+
+function isConfiguredAppsScriptUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_EXEC_URL') {
+    return false;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    const validExecPath = /^\/(?:a\/macros\/[^/]+|macros)\/s\/[^/]+\/exec$/.test(
+      parsed.pathname
+    );
+    return (
+      parsed.protocol === 'https:' &&
+      parsed.hostname === 'script.google.com' &&
+      validExecPath
+    );
+  } catch {
+    return false;
+  }
+}
+
 function ContactContent() {
-  const searchParams = useSearchParams();
-  const initialTab = searchParams.get('type') === 'message' ? 'message' : 'consultation';
-  const initialService = searchParams.get('service') || 'AI & Generative AI Solutions';
+  const submittingRef = useRef(false);
+  const submitTimerRef = useRef<number | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [configError, setConfigError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'consultation' | 'message'>(initialTab);
-  const [isConsultationSubmitted, setIsConsultationSubmitted] = useState(false);
-  const [isMessageSubmitted, setIsMessageSubmitted] = useState(false);
-
-  // Consultation form state
-  const [consultationData, setConsultationData] = useState({
-    name: '',
-    email: '',
-    company: '',
-    phone: '',
-    serviceInterest: initialService,
-    budget: '$50k - $150k',
-    timeline: 'Within 2-4 weeks',
-    selectedDate: 'Tomorrow (Oct 22)',
-    selectedTime: '2:00 PM EST',
-    timezone: 'US Eastern (EST)',
-    description: '',
-    needNda: true,
+  // Contact Form State (exact 8 fields + conditional customBudget + honeypot)
+  const [formData, setFormData] = useState({
+    fullName: '',
+    workEmail: '',
+    companyName: '',
+    companyWebsite: '',
+    linkedinUrl: '',
+    role: '',
+    aiOpportunity: '',
+    budgetRange: '',
+    customBudget: '',
+    website_confirm: '',
   });
 
-  // Direct message form state
-  const [messageData, setMessageData] = useState({
-    name: '',
-    email: '',
-    company: '',
-    phone: '',
-    inquiryType: 'New Digital Product or AI Project',
-    message: '',
-    needNda: true,
-  });
+  const isCustomBudget = formData.budgetRange === 'Custom budget';
+  const appsScriptConfigured = isConfiguredAppsScriptUrl(APPS_SCRIPT_WEB_APP_URL);
 
-  // Interactive Date Slots for Consultation
-  const availableDates = [
-    { day: 'Tomorrow', date: 'Oct 22', label: 'Tomorrow (Oct 22)' },
-    { day: 'Wednesday', date: 'Oct 23', label: 'Wednesday (Oct 23)' },
-    { day: 'Thursday', date: 'Oct 24', label: 'Thursday (Oct 24)' },
-    { day: 'Friday', date: 'Oct 25', label: 'Friday (Oct 25)' },
-    { day: 'Next Monday', date: 'Oct 28', label: 'Monday (Oct 28)' },
-  ];
-
-  const availableTimes = [
-    '10:00 AM',
-    '11:30 AM',
-    '2:00 PM',
-    '3:30 PM',
-    '5:00 PM',
-  ];
-
-  const serviceOptions = [
-    'AI & Generative AI Solutions',
-    'Enterprise AI Adoption & ATOM Framework',
-    'Digital Product Engineering',
-    'Cloud & DevOps Architecture',
-    'Legacy Modernization (Microservices & Kafka)',
-    'Dedicated Agile Pod Sizing',
-    'Security, Compliance & Architecture Audit',
-  ];
+  // Reset submitting indicator if the visitor navigates back via browser bfcache
+  useEffect(() => {
+    const handlePageShow = () => {
+      if (submitTimerRef.current !== null) {
+        window.clearTimeout(submitTimerRef.current);
+        submitTimerRef.current = null;
+      }
+      submittingRef.current = false;
+      setIsSubmitting(false);
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      if (submitTimerRef.current !== null) {
+        window.clearTimeout(submitTimerRef.current);
+        submitTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // FAQ Accordion State
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -115,16 +126,38 @@ function ContactContent() {
     }
   ];
 
-  const handleConsultationSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsConsultationSubmitted(true);
-    window.scrollTo({ top: 320, behavior: 'smooth' });
+  const handleBudgetChange = (value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      budgetRange: value,
+      customBudget: value === 'Custom budget' ? prev.customBudget : '',
+    }));
   };
 
-  const handleMessageSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsMessageSubmitted(true);
-    window.scrollTo({ top: 320, behavior: 'smooth' });
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    setConfigError(null);
+
+    if (!appsScriptConfigured) {
+      e.preventDefault();
+      setConfigError(
+        'Form endpoint is not configured yet. Please set NEXT_PUBLIC_APPS_SCRIPT_WEB_APP_URL in your .env.local file to your deployed Google Apps Script Web App (/exec) URL and restart the server.'
+      );
+      return;
+    }
+
+    if (submittingRef.current) {
+      e.preventDefault();
+      return;
+    }
+
+    // Rely on native browser constraint validation (required, email, url, budget, customBudget)
+    // and let the browser perform a standard native HTML POST to Google Apps Script.
+    submittingRef.current = true;
+    // Defer disabling by one tick so browsers never cancel the native POST navigation.
+    submitTimerRef.current = window.setTimeout(() => {
+      submitTimerRef.current = null;
+      setIsSubmitting(true);
+    }, 0);
   };
 
   return (
@@ -160,36 +193,9 @@ function ContactContent() {
             Speak Directly With a Principal Solutions Architect
           </h1>
 
-          <p className="body-text text-[#0E4032]/80 max-w-3xl mx-auto text-base sm:text-lg leading-relaxed mb-8 font-normal">
-            Discuss your AI transformation, cloud modernization, or dedicated pod sizing. Book a guaranteed 30-minute technical session or send your engineering brief.
+          <p className="body-text text-[#0E4032]/80 max-w-3xl mx-auto text-base sm:text-lg leading-relaxed font-normal">
+            Share a few details about your business and AI priorities below to continue directly to your discovery call booking.
           </p>
-
-          {/* Tab Selector Pills */}
-          <div className="inline-flex items-center p-1.5 bg-white border border-[#B4D9C4] rounded-2xl shadow-sm gap-2">
-            <button
-              onClick={() => setActiveTab('consultation')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                activeTab === 'consultation'
-                  ? 'bg-[#0E4032] text-white shadow-md'
-                  : 'text-[#0E4032]/80 hover:text-[#0E4032] hover:bg-[#B4D9C4]/20'
-              }`}
-            >
-              <Calendar className="w-4 h-4 text-[#33A685]" />
-              <span>Book Architecture Call</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('message')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                activeTab === 'message'
-                  ? 'bg-[#0E4032] text-white shadow-md'
-                  : 'text-[#0E4032]/80 hover:text-[#0E4032] hover:bg-[#B4D9C4]/20'
-              }`}
-            >
-              <Send className="w-4 h-4 text-[#33A685]" />
-              <span>Send Enterprise RFP / Inquiry</span>
-            </button>
-          </div>
         </div>
       </section>
 
@@ -197,449 +203,308 @@ function ContactContent() {
       <section className="py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           
-          {/* Left Column: Interactive Forms (7 cols) */}
+          {/* Left Column: Direct Google Apps Script Contact Form (7 cols) */}
           <div className="lg:col-span-7">
             <div className="bg-white border border-[#B4D9C4] rounded-3xl p-6 sm:p-10 shadow-sm relative overflow-hidden">
-              
               {/* Decorative Brand Accent Line */}
               <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#0E4032] via-[#33A685] to-[#42CF9F]" />
 
-              {activeTab === 'consultation' ? (
-                /* ================= TAB 1: CONSULTATION BOOKING ================= */
-                <div>
-                  {isConsultationSubmitted ? (
-                    <div className="text-center py-10 space-y-5 animate-in fade-in duration-300">
-                      <div className="w-20 h-20 bg-[#33A685]/15 border border-[#33A685]/40 text-[#33A685] rounded-full flex items-center justify-center mx-auto shadow-inner">
-                        <CheckCircle2 className="w-10 h-10" />
-                      </div>
+              <div className="mb-7">
+                <h2 className="text-2xl sm:text-3xl font-bold text-[#0E4032] mb-2">
+                  Let&apos;s explore what&apos;s possible with AI.
+                </h2>
+                <p className="text-xs sm:text-sm text-[#0E4032]/75 leading-relaxed font-normal">
+                  Tell us a little about your business and what you&apos;d like to improve. Submit the form to schedule a discovery call.
+                </p>
+              </div>
 
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#33A685] bg-[#33A685]/10 px-3 py-1 rounded-full">
-                        Confirmed &amp; Dispatched
-                      </span>
-
-                      <h2 className="text-2xl sm:text-3xl font-bold text-[#0E4032]">
-                        Consultation Session Reserved!
-                      </h2>
-
-                      <p className="text-sm sm:text-base text-[#0E4032]/80 max-w-lg mx-auto leading-relaxed">
-                        Thank you, <span className="font-bold text-[#0E4032]">{consultationData.name}</span>. A calendar invitation with Google Meet link has been dispatched to <span className="font-bold text-[#33A685]">{consultationData.email}</span>.
-                      </p>
-
-                      {/* Confirmed Details Card */}
-                      <div className="bg-[#F2F2F2] border border-[#B4D9C4] p-5 rounded-2xl max-w-md mx-auto text-left space-y-2.5 text-xs sm:text-sm text-[#0E4032]">
-                        <div className="flex items-center justify-between border-b border-[#B4D9C4]/60 pb-2">
-                          <span className="text-[#0E4032]/70 font-medium">Reserved Time:</span>
-                          <span className="font-bold text-[#0E4032]">{consultationData.selectedDate} at {consultationData.selectedTime} ({consultationData.timezone})</span>
-                        </div>
-                        <div className="flex items-center justify-between border-b border-[#B4D9C4]/60 pb-2">
-                          <span className="text-[#0E4032]/70 font-medium">Focus Area:</span>
-                          <span className="font-bold text-[#0E4032]">{consultationData.serviceInterest}</span>
-                        </div>
-                        <div className="flex items-center justify-between border-b border-[#B4D9C4]/60 pb-2">
-                          <span className="text-[#0E4032]/70 font-medium">Host:</span>
-                          <span className="font-bold text-[#33A685]">Senior Solutions Architect Pod</span>
-                        </div>
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="text-[#0E4032]/70 font-medium">NDA Status:</span>
-                          <span className="font-bold text-[#0E4032]">{consultationData.needNda ? 'Mutual NDA Requested & Executed' : 'Standard Confidentiality'}</span>
-                        </div>
-                      </div>
-
-                      <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
-                        <button
-                          onClick={() => setIsConsultationSubmitted(false)}
-                          className="bg-[#0E4032] hover:bg-[#155442] text-white text-xs sm:text-sm font-bold px-6 py-3 rounded-full transition-all cursor-pointer shadow-sm"
-                        >
-                          Book Another Time Slot
-                        </button>
-                        <Link
-                          href="/"
-                          className="border border-[#B4D9C4] hover:border-[#33A685] text-[#0E4032] text-xs sm:text-sm font-semibold px-6 py-3 rounded-full transition-all bg-white"
-                        >
-                          Return to Home
-                        </Link>
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="mb-8">
-                        <h2 className="text-2xl sm:text-3xl font-bold text-[#0E4032] mb-2">
-                          Book a 30-Minute Architecture Session
-                        </h2>
-                        <p className="text-xs sm:text-sm text-[#0E4032]/75 leading-relaxed font-normal">
-                          Select your preferred date, time slot, and engineering practice to instantly align our lead architects with your goals.
-                        </p>
-                      </div>
-
-                      <form onSubmit={handleConsultationSubmit} className="space-y-6">
-                        
-                        {/* 1. Date Selector Cards */}
-                        <div>
-                          <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-2.5">
-                            1. Select Preferred Date *
-                          </label>
-                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                            {availableDates.map((item) => {
-                              const isSelected = consultationData.selectedDate === item.label;
-                              return (
-                                <button
-                                  type="button"
-                                  key={item.label}
-                                  onClick={() => setConsultationData({ ...consultationData, selectedDate: item.label })}
-                                  className={`p-3 rounded-2xl text-left border transition-all cursor-pointer flex flex-col justify-between ${
-                                    isSelected
-                                      ? 'bg-[#0E4032] text-white border-[#0E4032] shadow-sm'
-                                      : 'bg-[#F2F2F2] border-[#B4D9C4] text-[#0E4032] hover:border-[#33A685]'
-                                  }`}
-                                >
-                                  <span className={`text-[10px] font-semibold uppercase ${isSelected ? 'text-[#B4D9C4]' : 'text-[#0E4032]/60'}`}>
-                                    {item.day}
-                                  </span>
-                                  <span className="text-sm font-extrabold mt-1">
-                                    {item.date}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* 2. Time Slot & Timezone */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-2">
-                              2. Select Time Slot *
-                            </label>
-                            <div className="grid grid-cols-3 gap-2">
-                              {availableTimes.map((time) => {
-                                const isSelected = consultationData.selectedTime.startsWith(time);
-                                return (
-                                  <button
-                                    type="button"
-                                    key={time}
-                                    onClick={() => setConsultationData({ ...consultationData, selectedTime: `${time} EST` })}
-                                    className={`py-2 px-2.5 rounded-xl text-center text-xs font-bold border transition-all cursor-pointer ${
-                                      isSelected
-                                        ? 'bg-[#33A685] text-white border-[#33A685] shadow-xs'
-                                        : 'bg-white border-[#B4D9C4] text-[#0E4032] hover:border-[#33A685]'
-                                    }`}
-                                  >
-                                    {time}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-2">
-                              Your Preferred Timezone *
-                            </label>
-                            <select
-                              value={consultationData.timezone}
-                              onChange={(e) => setConsultationData({ ...consultationData, timezone: e.target.value })}
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#0E4032] font-medium focus:outline-none focus:border-[#33A685]"
-                            >
-                              <option value="US Eastern (EST)">US Eastern (EST / New York)</option>
-                              <option value="US Central (CST)">US Central (CST / Chicago)</option>
-                              <option value="US Pacific (PST)">US Pacific (PST / San Francisco)</option>
-                              <option value="Europe (GMT / London)">Europe (GMT / London)</option>
-                              <option value="Europe Central (CET)">Europe Central (CET / Berlin)</option>
-                              <option value="India Standard (IST)">India Standard (IST / Bengaluru)</option>
-                              <option value="Singapore (SGT)">Singapore (SGT)</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        {/* 3. Name & Email */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                              Your Full Name *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={consultationData.name}
-                              onChange={(e) => setConsultationData({ ...consultationData, name: e.target.value })}
-                              placeholder="e.g. David Vance"
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:border-[#33A685] transition-colors"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                              Work Email Address *
-                            </label>
-                            <input
-                              type="email"
-                              required
-                              value={consultationData.email}
-                              onChange={(e) => setConsultationData({ ...consultationData, email: e.target.value })}
-                              placeholder="david@company.com"
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:border-[#33A685] transition-colors"
-                            />
-                          </div>
-                        </div>
-
-                        {/* 4. Company & Phone */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                              Company / Organization *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={consultationData.company}
-                              onChange={(e) => setConsultationData({ ...consultationData, company: e.target.value })}
-                              placeholder="e.g. Enterprise Logistics Corp"
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:border-[#33A685] transition-colors"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                              Direct Phone / WhatsApp
-                            </label>
-                            <input
-                              type="tel"
-                              value={consultationData.phone}
-                              onChange={(e) => setConsultationData({ ...consultationData, phone: e.target.value })}
-                              placeholder="+1 (555) 000-0000"
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:border-[#33A685] transition-colors"
-                            />
-                          </div>
-                        </div>
-
-                        {/* 5. Service Practice & Budget */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                              Service Practice of Interest *
-                            </label>
-                            <select
-                              value={consultationData.serviceInterest}
-                              onChange={(e) => setConsultationData({ ...consultationData, serviceInterest: e.target.value })}
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-3.5 py-3 text-xs sm:text-sm text-[#0E4032] font-medium focus:outline-none focus:border-[#33A685]"
-                            >
-                              {serviceOptions.map((s) => (
-                                <option key={s} value={s}>{s}</option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                              Estimated Project Budget
-                            </label>
-                            <select
-                              value={consultationData.budget}
-                              onChange={(e) => setConsultationData({ ...consultationData, budget: e.target.value })}
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-3.5 py-3 text-xs sm:text-sm text-[#0E4032] font-medium focus:outline-none focus:border-[#33A685]"
-                            >
-                              <option value="$10K+">$10,000+</option>
-                              <option value="$25k+">$25,000+</option>
-                              <option value="<$50k">&lt; $50,000</option>
-                              <option value="$50k - $150k">$50,000 – $150,000</option>
-                              <option value="$150k - $500k">$150,000 – $500,000</option>
-                              <option value="$500k+">$500,000+ (Multi-Pod Enterprise Scale)</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        {/* 6. Project Brief */}
-                        <div>
-                          <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                            Brief Overview of Goals / Challenge (Optional)
-                          </label>
-                          <textarea
-                            rows={3}
-                            value={consultationData.description}
-                            onChange={(e) => setConsultationData({ ...consultationData, description: e.target.value })}
-                            placeholder="Tell us about your system architecture, legacy constraints, or target deployment timeline..."
-                            className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl p-3.5 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:border-[#33A685] transition-colors"
-                          />
-                        </div>
-
-                        {/* 7. Mutual NDA Checkbox */}
-                        <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#B4D9C4]/20 border border-[#B4D9C4]/60">
-                          <input
-                            type="checkbox"
-                            id="needNda"
-                            checked={consultationData.needNda}
-                            onChange={(e) => setConsultationData({ ...consultationData, needNda: e.target.checked })}
-                            className="w-4 h-4 text-[#33A685] rounded border-[#B4D9C4] focus:ring-[#33A685]"
-                          />
-                          <label htmlFor="needNda" className="text-xs text-[#0E4032] font-semibold cursor-pointer select-none">
-                            Execute Mutual Non-Disclosure Agreement (NDA) before session
-                          </label>
-                        </div>
-
-                        {/* Submit Button */}
-                        <button
-                          type="submit"
-                          className="w-full bg-[#0E4032] hover:bg-[#155442] text-white font-bold py-4 px-6 rounded-2xl text-sm sm:text-base transition-all shadow-md hover:shadow-lg cursor-pointer flex items-center justify-center gap-2"
-                        >
-                          <span>Confirm &amp; Book Technical Consultation</span>
-                          <ArrowRight className="w-4 h-4 text-[#33A685]" />
-                        </button>
-                      </form>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                /* ================= TAB 2: DIRECT MESSAGE / RFP ================= */
-                <div>
-                  {isMessageSubmitted ? (
-                    <div className="text-center py-10 space-y-5 animate-in fade-in duration-300">
-                      <div className="w-20 h-20 bg-[#33A685]/15 border border-[#33A685]/40 text-[#33A685] rounded-full flex items-center justify-center mx-auto shadow-inner">
-                        <CheckCircle2 className="w-10 h-10" />
-                      </div>
-
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#33A685] bg-[#33A685]/10 px-3 py-1 rounded-full">
-                        Inquiry Received (Ticket #SPX-8924)
-                      </span>
-
-                      <h2 className="text-2xl sm:text-3xl font-bold text-[#0E4032]">
-                        Thank You, Your Message Is With Our Team
-                      </h2>
-
-                      <p className="text-sm sm:text-base text-[#0E4032]/80 max-w-lg mx-auto leading-relaxed">
-                        A dedicated technical lead has received your brief. We will review your architecture requirements and reach back to <span className="font-bold text-[#33A685]">{messageData.email}</span> within 2 business hours.
-                      </p>
-
-                      <div className="pt-4 flex items-center justify-center gap-3">
-                        <button
-                          onClick={() => setIsMessageSubmitted(false)}
-                          className="bg-[#0E4032] hover:bg-[#155442] text-white text-xs sm:text-sm font-bold px-6 py-3 rounded-full transition-all cursor-pointer shadow-sm"
-                        >
-                          Submit Another Inquiry
-                        </button>
-                        <Link
-                          href="/resources/case-studies"
-                          className="border border-[#B4D9C4] hover:border-[#33A685] text-[#0E4032] text-xs sm:text-sm font-semibold px-6 py-3 rounded-full transition-all bg-white"
-                        >
-                          Explore Client Case Studies
-                        </Link>
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="mb-8">
-                        <h2 className="text-2xl sm:text-3xl font-bold text-[#0E4032] mb-2">
-                          Send Us Your Engineering RFP or Project Brief
-                        </h2>
-                        <p className="text-xs sm:text-sm text-[#0E4032]/75 leading-relaxed font-normal">
-                          Have an architecture specification, RFP, or custom inquiry? Share the details and our engineering solutions directors will respond with a tailored assessment.
-                        </p>
-                      </div>
-
-                      <form onSubmit={handleMessageSubmit} className="space-y-5">
-                        
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                              Your Name *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={messageData.name}
-                              onChange={(e) => setMessageData({ ...messageData, name: e.target.value })}
-                              placeholder="e.g. Alex Mercer"
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:border-[#33A685] transition-colors"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                              Work Email *
-                            </label>
-                            <input
-                              type="email"
-                              required
-                              value={messageData.email}
-                              onChange={(e) => setMessageData({ ...messageData, email: e.target.value })}
-                              placeholder="alex@enterprise.com"
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:border-[#33A685] transition-colors"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                              Company Name *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={messageData.company}
-                              onChange={(e) => setMessageData({ ...messageData, company: e.target.value })}
-                              placeholder="e.g. Acme Corporation"
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:border-[#33A685] transition-colors"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                              Inquiry Category
-                            </label>
-                            <select
-                              value={messageData.inquiryType}
-                              onChange={(e) => setMessageData({ ...messageData, inquiryType: e.target.value })}
-                              className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-3.5 py-3 text-xs sm:text-sm text-[#0E4032] font-medium focus:outline-none focus:border-[#33A685]"
-                            >
-                              <option value="New Digital Product or AI Project">New Digital Product or AI Project</option>
-                              <option value="Dedicated Agile Pod Engagement">Dedicated Agile Pod Engagement</option>
-                              <option value="Architecture Review & Tech Due Diligence">Architecture Review &amp; Tech Due Diligence</option>
-                              <option value="Strategic Partnership">Strategic Partnership</option>
-                              <option value="General Corporate Inquiry">General Corporate Inquiry</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5">
-                            Project Scope &amp; Message *
-                          </label>
-                          <textarea
-                            rows={5}
-                            required
-                            value={messageData.message}
-                            onChange={(e) => setMessageData({ ...messageData, message: e.target.value })}
-                            placeholder="Describe your goals, tech stack preferences, current system bottlenecks, and timeline expectations..."
-                            className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl p-3.5 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:border-[#33A685] transition-colors"
-                          />
-                        </div>
-
-                        <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#B4D9C4]/20 border border-[#B4D9C4]/60">
-                          <input
-                            type="checkbox"
-                            id="msgNda"
-                            checked={messageData.needNda}
-                            onChange={(e) => setMessageData({ ...messageData, needNda: e.target.checked })}
-                            className="w-4 h-4 text-[#33A685] rounded border-[#B4D9C4] focus:ring-[#33A685]"
-                          />
-                          <label htmlFor="msgNda" className="text-xs text-[#0E4032] font-semibold cursor-pointer select-none">
-                            Execute Mutual Non-Disclosure Agreement (NDA) with our legal counsel
-                          </label>
-                        </div>
-
-                        <button
-                          type="submit"
-                          className="w-full bg-[#0E4032] hover:bg-[#155442] text-white font-bold py-4 px-6 rounded-2xl text-sm sm:text-base transition-all shadow-md hover:shadow-lg cursor-pointer flex items-center justify-center gap-2"
-                        >
-                          <Send className="w-4 h-4 text-[#33A685]" />
-                          <span>Submit Enterprise Inquiry</span>
-                        </button>
-                      </form>
-                    </div>
-                  )}
+              {configError && (
+                <div
+                  role="alert"
+                  className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm font-medium flex items-start gap-2.5"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                  <span>{configError}</span>
                 </div>
               )}
 
+              <form
+                method="POST"
+                action={appsScriptConfigured ? APPS_SCRIPT_WEB_APP_URL : undefined}
+                onSubmit={handleFormSubmit}
+                className="space-y-5"
+              >
+                {/* Hidden honeypot field for basic spam detection */}
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="website_confirm">Leave this field blank</label>
+                  <input
+                    id="website_confirm"
+                    name="website_confirm"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={formData.website_confirm}
+                    onChange={(e) =>
+                      setFormData({ ...formData, website_confirm: e.target.value })
+                    }
+                  />
+                </div>
+
+                {/* 1. Full name & 2. Work email */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="fullName"
+                      className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5"
+                    >
+                      Full name *
+                    </label>
+                    <input
+                      id="fullName"
+                      name="fullName"
+                      type="text"
+                      required
+                      autoComplete="name"
+                      value={formData.fullName}
+                      onChange={(e) =>
+                        setFormData({ ...formData, fullName: e.target.value })
+                      }
+                      placeholder="e.g. Sarah Jenkins"
+                      className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:ring-2 focus:ring-[#33A685]/30 focus:border-[#33A685] transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="workEmail"
+                      className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5"
+                    >
+                      Work email *
+                    </label>
+                    <input
+                      id="workEmail"
+                      name="workEmail"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={formData.workEmail}
+                      onChange={(e) =>
+                        setFormData({ ...formData, workEmail: e.target.value })
+                      }
+                      placeholder="sarah@company.com"
+                      className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:ring-2 focus:ring-[#33A685]/30 focus:border-[#33A685] transition-colors"
+                    />
+                  </div>
+                </div>
+
+                {/* 3. Company name & 4. Company website */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="companyName"
+                      className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5"
+                    >
+                      Company name *
+                    </label>
+                    <input
+                      id="companyName"
+                      name="companyName"
+                      type="text"
+                      required
+                      autoComplete="organization"
+                      value={formData.companyName}
+                      onChange={(e) =>
+                        setFormData({ ...formData, companyName: e.target.value })
+                      }
+                      placeholder="e.g. Enterprise Logistics Corp"
+                      className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:ring-2 focus:ring-[#33A685]/30 focus:border-[#33A685] transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="companyWebsite"
+                      className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5"
+                    >
+                      Company website *
+                    </label>
+                    <input
+                      id="companyWebsite"
+                      name="companyWebsite"
+                      type="url"
+                      required
+                      autoComplete="url"
+                      value={formData.companyWebsite}
+                      onChange={(e) =>
+                        setFormData({ ...formData, companyWebsite: e.target.value })
+                      }
+                      placeholder="https://company.com"
+                      className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:ring-2 focus:ring-[#33A685]/30 focus:border-[#33A685] transition-colors"
+                    />
+                  </div>
+                </div>
+
+                {/* 5. LinkedIn profile URL & 6. Your role at the company */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="linkedinUrl"
+                      className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5"
+                    >
+                      LinkedIn profile URL{' '}
+                      <span className="font-normal normal-case tracking-normal text-[#0E4032]/55">
+                        (optional)
+                      </span>
+                    </label>
+                    <input
+                      id="linkedinUrl"
+                      name="linkedinUrl"
+                      type="url"
+                      value={formData.linkedinUrl}
+                      onChange={(e) =>
+                        setFormData({ ...formData, linkedinUrl: e.target.value })
+                      }
+                      placeholder="https://linkedin.com/in/your-profile"
+                      className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:ring-2 focus:ring-[#33A685]/30 focus:border-[#33A685] transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="role"
+                      className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5"
+                    >
+                      Your role at the company *
+                    </label>
+                    <input
+                      id="role"
+                      name="role"
+                      type="text"
+                      required
+                      autoComplete="organization-title"
+                      value={formData.role}
+                      onChange={(e) =>
+                        setFormData({ ...formData, role: e.target.value })
+                      }
+                      placeholder="e.g. Head of Operations"
+                      className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:ring-2 focus:ring-[#33A685]/30 focus:border-[#33A685] transition-colors"
+                    />
+                  </div>
+                </div>
+
+                {/* 7. What would you like to improve or transform using AI? */}
+                <div>
+                  <label
+                    htmlFor="aiOpportunity"
+                    className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5"
+                  >
+                    What would you like to improve or transform using AI? *
+                  </label>
+                  <textarea
+                    id="aiOpportunity"
+                    name="aiOpportunity"
+                    rows={4}
+                    required
+                    value={formData.aiOpportunity}
+                    onChange={(e) =>
+                      setFormData({ ...formData, aiOpportunity: e.target.value })
+                    }
+                    placeholder="Briefly describe the workflows, customer experiences, or business processes you want to improve..."
+                    className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl p-3.5 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:ring-2 focus:ring-[#33A685]/30 focus:border-[#33A685] transition-colors"
+                  />
+                </div>
+
+                {/* 8. Investment range dropdown */}
+                <div>
+                  <label
+                    htmlFor="budgetRange"
+                    className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5"
+                  >
+                    What investment range have you allocated for this initiative? *
+                  </label>
+                  <select
+                    id="budgetRange"
+                    name="budgetRange"
+                    required
+                    value={formData.budgetRange}
+                    onChange={(e) => handleBudgetChange(e.target.value)}
+                    className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl px-3.5 py-3 text-xs sm:text-sm text-[#0E4032] font-medium focus:outline-none focus:ring-2 focus:ring-[#33A685]/30 focus:border-[#33A685] transition-colors"
+                  >
+                    <option value="" disabled>
+                      Select an investment range
+                    </option>
+                    {BUDGET_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Conditional Custom Budget (USD) input */}
+                {isCustomBudget && (
+                  <div>
+                    <label
+                      htmlFor="customBudget"
+                      className="block text-xs font-bold text-[#0E4032] uppercase tracking-wider mb-1.5"
+                    >
+                      Custom budget amount (USD) *
+                    </label>
+                    <div className="relative">
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-xs sm:text-sm font-semibold text-[#0E4032]/60"
+                      >
+                        $
+                      </span>
+                      <input
+                        id="customBudget"
+                        name="customBudget"
+                        type="number"
+                        min="1"
+                        step="any"
+                        inputMode="decimal"
+                        required
+                        value={formData.customBudget}
+                        onChange={(e) =>
+                          setFormData({ ...formData, customBudget: e.target.value })
+                        }
+                        placeholder="e.g. 35000"
+                        className="w-full bg-[#F2F2F2] border border-[#B4D9C4] rounded-xl pl-8 pr-14 py-3 text-xs sm:text-sm text-[#0E4032] placeholder-[#0E4032]/40 focus:outline-none focus:ring-2 focus:ring-[#33A685]/30 focus:border-[#33A685] transition-colors"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#0E4032]/55"
+                      >
+                        USD
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Submit Button */}
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  aria-disabled={isSubmitting}
+                  aria-busy={isSubmitting}
+                  className={`w-full bg-[#0E4032] hover:bg-[#155442] text-white font-bold py-4 px-6 rounded-2xl text-sm sm:text-base transition-all shadow-md hover:shadow-lg cursor-pointer flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#33A685]/50 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:bg-[#0E4032] ${
+                    isSubmitting ? 'opacity-70 cursor-not-allowed' : ''
+                  }`}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-[#33A685] border-t-transparent rounded-full animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Continue to Book a Call</span>
+                      <ArrowRight className="w-4 h-4 text-[#33A685]" />
+                    </>
+                  )}
+                </button>
+              </form>
             </div>
           </div>
 
@@ -821,13 +686,5 @@ function ContactContent() {
 }
 
 export default function ContactPage() {
-  return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-[#F2F2F2] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#33A685]" />
-      </div>
-    }>
-      <ContactContent />
-    </Suspense>
-  );
+  return <ContactContent />;
 }
