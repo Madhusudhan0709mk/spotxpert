@@ -69,14 +69,6 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     featuredTag: 'Enterprise Ready',
     services: [
       {
-        title: 'Video Services & Demos',
-        slug: 'video-services',
-        categoryKey: 'ai-data-engineering',
-        categoryTitle: 'AI & Data Engineering',
-        shortDesc: 'Architecture walkthroughs, video teardowns & embedded engineering masterclasses.',
-        iconName: 'Video',
-      },
-      {
         title: 'Generative AI Solutions',
         slug: 'generative-ai-solutions',
         categoryKey: 'ai-data-engineering',

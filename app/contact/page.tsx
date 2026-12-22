@@ -5,19 +5,14 @@ import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import {
-  Clock,
-  Sparkles,
   ShieldCheck,
   Mail,
-  Phone,
-  MapPin,
   ArrowRight,
   ChevronRight,
   ChevronDown,
   FileText,
   Lock,
   Award,
-  Globe,
   AlertCircle,
   CheckCircle2
 } from 'lucide-react';
@@ -195,34 +190,20 @@ function ContactContent() {
             <ChevronRight className="w-3.5 h-3.5 text-[#33A685]" />
             <span className="text-[#0E4032] font-semibold">Contact &amp; Consultation</span>
           </div>
-
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B4D9C4]/30 border border-[#B4D9C4] text-[11px] font-semibold text-[#0E4032]">
-            <Clock className="w-3.5 h-3.5 text-[#33A685]" />
-            <span>Guaranteed Architect Response Within 2 Hours</span>
-          </div>
         </div>
       </section>
 
       {/* 3. Hero Header */}
-      <section className="relative pt-12 sm:pt-16 pb-12 sm:pb-16 border-b border-[#B4D9C4]/60 bg-gradient-to-b from-white via-[#F2F2F2] to-[#F2F2F2]">
+      <section className="relative pt-[10px] pb-[10px] border-b border-[#B4D9C4]/60 bg-gradient-to-b from-white via-[#F2F2F2] to-[#F2F2F2]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#33A685] bg-[#33A685]/10 px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-[#33A685]" />
-            Direct Technical Engagement
-          </span>
-
-          <h1 className="hero-heading text-3xl sm:text-5xl font-bold text-[#0E4032] tracking-tight leading-[1.14] mt-4 mb-4">
-            Speak Directly With a Principal Solutions Architect
-          </h1>
-
-          <p className="body-text text-[#0E4032]/80 max-w-3xl mx-auto text-base sm:text-lg leading-relaxed font-normal">
+          <p className="text-[#0E4032]/80 max-w-3xl mx-auto text-[24px] not-italic leading-[33.625px] font-bold text-center font-[family-name:var(--font-poppins),Poppins,sans-serif]">
             Share a few details about your business and AI priorities below to continue directly to your discovery call booking.
           </p>
         </div>
       </section>
 
       {/* 4. Main Form & Sidebar Section */}
-      <section className="py-12 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="pt-[60px] pb-[60px] max-w-7xl mx-auto pl-[32px] pr-4 sm:pr-6 lg:pr-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           
           {/* Left Column: Contact Form or Inline Cal.com Booking Calendar */}
@@ -259,15 +240,6 @@ function ContactContent() {
                 </div>
               ) : (
                 <>
-                  <div className="mb-7">
-                    <h2 className="text-2xl sm:text-3xl font-bold text-[#0E4032] mb-2">
-                      Let&apos;s explore what&apos;s possible with AI.
-                    </h2>
-                    <p className="text-xs sm:text-sm text-[#0E4032]/75 leading-relaxed font-normal">
-                      Tell us a little about your business and what you&apos;d like to improve. Submit the form to schedule a discovery call.
-                    </p>
-                  </div>
-
                   {submitError && (
                     <div
                       role="alert"
@@ -565,10 +537,6 @@ function ContactContent() {
             
             {/* Direct Engineering Hotlines */}
             <div className="bg-[#0E4032] text-white border border-[#33A685]/40 rounded-3xl p-6 sm:p-8 shadow-md">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#F2E6A7] bg-white/10 px-2.5 py-1 rounded-full inline-block mb-3">
-                Direct Channels
-              </span>
-
               <h3 className="text-xl font-bold mb-4">
                 Enterprise Engineering Desks
               </h3>
@@ -585,52 +553,6 @@ function ContactContent() {
                     <div className="text-[10px] text-white/60 mt-0.5">SLA: &lt; 2 business hours</div>
                   </div>
                 </a>
-
-                <a
-                  href="tel:+15128872910"
-                  className="flex items-start gap-3 p-3 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors border border-white/10"
-                >
-                  <Phone className="w-5 h-5 text-[#33A685] shrink-0 mt-0.5" />
-                  <div>
-                    <div className="font-bold text-white">United States Hotline</div>
-                    <div className="text-[#B4D9C4] text-xs">+1 (512) 887-2910</div>
-                    <div className="text-[10px] text-white/60 mt-0.5">Mon–Fri: 8:00 AM – 7:00 PM EST</div>
-                  </div>
-                </a>
-
-                <a
-                  href="mailto:partnerships@spotxpert.ai"
-                  className="flex items-start gap-3 p-3 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors border border-white/10"
-                >
-                  <Globe className="w-5 h-5 text-[#33A685] shrink-0 mt-0.5" />
-                  <div>
-                    <div className="font-bold text-white">Alliances &amp; Cloud Partners</div>
-                    <div className="text-[#B4D9C4] text-xs">partnerships@spotxpert.ai</div>
-                  </div>
-                </a>
-              </div>
-
-              {/* Global Engineering Hubs */}
-              <div className="mt-8 pt-6 border-t border-white/15">
-                <h4 className="text-xs font-semibold text-[#B4D9C4] uppercase tracking-wider mb-3">
-                  Global Engineering Locations
-                </h4>
-                <div className="space-y-3 text-xs text-[#B4D9C4]/90">
-                  <div className="flex items-start gap-2">
-                    <MapPin className="w-4 h-4 text-[#33A685] shrink-0 mt-0.5" />
-                    <div>
-                      <strong className="text-white">Bengaluru, India (Global HQ &amp; Innovation Lab)</strong>
-                      <p className="text-[11px] text-[#B4D9C4]/70">SpotXpert Tech Park, Outer Ring Road, Bengaluru 560103</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <MapPin className="w-4 h-4 text-[#33A685] shrink-0 mt-0.5" />
-                    <div>
-                      <strong className="text-white">Austin, TX (US Regional Office)</strong>
-                      <p className="text-[11px] text-[#B4D9C4]/70">111 Congress Ave, Suite 500, Austin, TX 78701</p>
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -670,22 +592,6 @@ function ContactContent() {
 
           </div>
 
-        </div>
-      </section>
-
-      {/* 5. Client Logos Trust Bar */}
-      <section className="py-12 bg-white border-y border-[#B4D9C4]/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#0E4032]/70 mb-6">
-            Trusted by Engineering Leaders Across 17 Sectors
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-14 opacity-80">
-            {['AppFolio', 'Clio', 'Procore', 'Bench', 'AvidXchange', 'Applied Systems', 'Flexport'].map((co) => (
-              <span key={co} className="text-lg sm:text-xl font-bold tracking-tight text-[#0E4032]">
-                {co}
-              </span>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -732,7 +638,7 @@ function ContactContent() {
       </section>
 
       {/* 7. Footer */}
-      <Footer />
+      <Footer hideCtaBanner />
     </main>
   );
 }

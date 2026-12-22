@@ -6,31 +6,37 @@ import { ShieldCheck, Award, MapPin, Mail, Phone, ArrowRight, Heart } from 'luci
 
 interface FooterProps {
   onOpenConsultation?: () => void;
+  hideCtaBanner?: boolean;
 }
 
-export default function Footer({ onOpenConsultation: _onOpenConsultation }: FooterProps) {
+export default function Footer({
+  onOpenConsultation: _onOpenConsultation,
+  hideCtaBanner = false,
+}: FooterProps) {
   return (
     <footer className="bg-[#0E4032] text-[#B4D9C4] text-xs sm:text-sm border-t border-[#185c49] pt-16 pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Top CTA Banner */}
-        <div className="bg-gradient-to-r from-[#145341] via-[#0E4032] to-[#165a46] border border-[#33A685]/40 rounded-2xl p-8 sm:p-12 mb-16 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#F2E6A7]">
-              Ready to Accelerate?
-            </span>
-            <h3 className="text-2xl sm:text-[32px] font-[650] leading-[1.2] text-white mt-1">
-              Build Your Next-Gen AI Product With SpotXpert AI
-            </h3>
-          </div>
+        {!hideCtaBanner && (
+          <div className="bg-gradient-to-r from-[#145341] via-[#0E4032] to-[#165a46] border border-[#33A685]/40 rounded-2xl p-8 sm:p-12 mb-16 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#F2E6A7]">
+                Ready to Accelerate?
+              </span>
+              <h3 className="text-2xl sm:text-[32px] font-[650] leading-[1.2] text-white mt-1">
+                Build Your Next-Gen AI Product With SpotXpert AI
+              </h3>
+            </div>
 
-          <Link
-            href="/contact"
-            className="flex-shrink-0 bg-[#33A685] hover:bg-[#288f72] text-white btn-text px-8 py-4 rounded-xl shadow-xl hover:shadow-[#33A685]/30 transition-all cursor-pointer inline-flex items-center justify-center"
-          >
-            Book A Consultation Call
-          </Link>
-        </div>
+            <Link
+              href="/contact"
+              className="flex-shrink-0 bg-[#33A685] hover:bg-[#288f72] text-white btn-text px-8 py-4 rounded-xl shadow-xl hover:shadow-[#33A685]/30 transition-all cursor-pointer inline-flex items-center justify-center"
+            >
+              Book A Consultation Call
+            </Link>
+          </div>
+        )}
 
         {/* Links Grid */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8 mb-12">

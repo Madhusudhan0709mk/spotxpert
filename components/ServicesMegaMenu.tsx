@@ -171,21 +171,6 @@ export default function ServicesMegaMenu({
                 </div>
                 <ChevronRight className="w-4 h-4 flex-shrink-0 text-white/40 group-hover:text-[#F2E6A7] group-hover:translate-x-0.5 transition-transform" />
               </Link>
-
-              {/* Video Services Page Navigation Link */}
-              <Link
-                href="/services/video-services"
-                onClick={onClose}
-                className="w-full text-left px-3.5 py-3 rounded-xl transition-all cursor-pointer flex items-center justify-between group text-[#B4D9C4] hover:text-[#F2E6A7] hover:bg-[#124b3b]/60"
-              >
-                <div className="pr-2">
-                  <div className="text-[13px] font-semibold group-hover:text-[#F2E6A7] transition-colors flex items-center gap-2">
-                    <Video className="w-4 h-4 text-[#42CF9F] group-hover:text-[#F2E6A7] transition-colors" />
-                    <span>Video Services</span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 flex-shrink-0 text-white/40 group-hover:text-[#F2E6A7] group-hover:translate-x-0.5 transition-transform" />
-              </Link>
             </div>
           </div>
 
